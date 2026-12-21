@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee Attrition Prediction API</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --accent: #1E40AF; --accent-hover: #1E3A8A; --accent-soft: #DBEAFE;
+  --ink: #0F172A; --ink-muted: #475569; --line: #E2E8F0; --bg: #F8FAFC; --surface: #FFFFFF;
+  --good-bg: #DCFCE7; --good-ink: #14532D; --warn-bg: #FEF3C7; --warn-ink: #78350F; --bad-bg: #FEE2E2; --bad-ink: #7F1D1D;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 48px 24px 40px; }
+.project { color: var(--accent); font-weight: 500; font-size: 0.875rem; margin: 0 0 8px; }
+h1 { font-size: clamp(1.75rem, 3.2vw, 2.4rem); line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 10px; }
+.lede { color: var(--ink-muted); font-size: 1.0625rem; max-width: 68ch; margin: 0 0 16px; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 20px; }
+.tags li { font-size: 0.8125rem; font-weight: 500; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; }
+.links { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 10px;
+  font: 500 0.95rem var(--font-body); text-decoration: none; cursor: pointer; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); transition: background-color 150ms ease, border-color 150ms ease; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn:disabled { opacity: 0.5; cursor: wait; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; margin-top: 28px; }
+h2 { font-size: 1.25rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+.hint { color: var(--ink-muted); font-size: 0.875rem; margin: 0 0 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; }
+form .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 4px; }
+label small { color: var(--ink-muted); font-weight: 400; }
+input, select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 8px;
+  font: 400 1rem var(--font-body); color: var(--ink); background: var(--surface); }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.full { grid-column: 1 / -1; }
+.label { color: var(--ink-muted); font-size: 0.875rem; font-weight: 500; margin: 0 0 4px; }
+.big { font-family: var(--font-mono); font-size: 2.6rem; font-weight: 500; line-height: 1.1; margin: 0; font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; font-size: 0.875rem; font-weight: 600; border-radius: 999px; padding: 3px 12px; margin-top: 8px; }
+.low { background: var(--good-bg); color: var(--good-ink); } .moderate { background: var(--warn-bg); color: var(--warn-ink); } .high { background: var(--bad-bg); color: var(--bad-ink); }
+.meter { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 14px 0 8px; }
+.meter span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transform-origin: left; }
+.error { background: var(--bad-bg); color: var(--bad-ink); border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; margin-top: 12px; }
+pre { font-family: var(--font-mono); font-size: 0.8rem; background: #0F172A; color: #E2E8F0; border-radius: 10px; padding: 14px 16px;
+  overflow-x: auto; margin: 16px 0 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.endpoints { list-style: none; padding: 0; margin: 0; }
+.endpoints li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 0.95rem; }
+.endpoints li:first-child { border-top: 0; padding-top: 0; }
+.endpoints code { font-family: var(--font-mono); font-size: 0.85rem; min-width: 150px; color: var(--accent); }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+.metric .v { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 500; }
+footer { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line);
+  color: var(--ink-muted); font-size: 0.875rem; }
+footer a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
+@media (max-width: 820px) { .grid, .metrics { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { form .fields { grid-template-columns: minmax(0, 1fr); } .wrap { padding-top: 28px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="project">MLOps and model serving</p>
+  <h1>Employee attrition prediction API</h1>
+  <p class="lede">A Random Forest trained on the IBM HR Analytics dataset, served with FastAPI in a Docker container.
+  Try it with the form below, or call it from code.</p>
+  <ul class="tags" aria-label="Built with"><li>FastAPI</li><li>Pydantic</li><li>scikit-learn</li><li>Docker</li><li>Render</li></ul>
+  <div class="links">
+    <a class="btn primary" href="/docs">Interactive API docs</a>
+    <a class="btn" href="/model-info">Model info (JSON)</a>
+    <a class="btn" href="/health">Health check</a>
+  </div>
+
+  <div class="grid">
+    <section aria-labelledby="try">
+      <h2 id="try">Try a prediction</h2>
+      <p class="hint">Five fields are required. Anything else the model uses is filled with a typical employee's value.</p>
+      <form id="f" class="card" novalidate>
+        <div class="fields">
+          <div><label for="Age">Age</label><input id="Age" name="Age" type="number" inputmode="numeric" min="18" max="70" value="34" required></div>
+          <div><label for="MonthlyIncome">Monthly income <small>(USD)</small></label><input id="MonthlyIncome" name="MonthlyIncome" type="number" inputmode="numeric" min="0" value="5500" required></div>
+          <div><label for="JobSatisfaction">Job satisfaction <small>(1 low to 4 high)</small></label>
+            <select id="JobSatisfaction" name="JobSatisfaction"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
+          <div><label for="YearsAtCompany">Years at company</label><input id="YearsAtCompany" name="YearsAtCompany" type="number" inputmode="numeric" min="0" max="60" value="4" required></div>
+          <div><label for="OverTime">Works overtime</label>
+            <select id="OverTime" name="OverTime"><option>No</option><option>Yes</option></select></div>
+          <div><label for="MaritalStatus">Marital status <small>(optional)</small></label>
+            <select id="MaritalStatus" name="MaritalStatus"><option value="">Typical</option><option>Single</option><option>Married</option><option>Divorced</option></select></div>
+          <div class="full"><button class="btn primary" id="go" type="submit" style="width:100%">Predict attrition risk</button></div>
+        </div>
+        <div id="err" class="error" role="alert" hidden></div>
+      </form>
+    </section>
+
+    <section aria-labelledby="res">
+      <h2 id="res">Result</h2>
+      <p class="hint">The same JSON your code would get back from <code>POST /predict</code>.</p>
+      <div class="card" aria-live="polite">
+        <p class="label">Attrition risk score</p>
+        <p class="big" id="score">--</p>
+        <span class="pill" id="band" hidden></span>
+        <div class="meter" role="img" id="meterbox" aria-label="Risk score not yet calculated"><span id="meter"></span></div>
+        <pre id="json">Press "Predict attrition risk" to call the API.</pre>
+      </div>
+    </section>
+  </div>
+
+  <div class="metrics" aria-label="Model performance on held-out employees">
+    <div class="card metric"><p class="label">Accuracy on held-out employees</p><div class="v">{accuracy}</div></div>
+    <div class="card metric"><p class="label">ROC-AUC</p><div class="v">{roc_auc}</div></div>
+    <div class="card metric"><p class="label">Leavers caught (recall)</p><div class="v">{recall}</div></div>
+  </div>
+
+  <section aria-labelledby="ep" style="margin-top:28px">
+    <h2 id="ep">Endpoints</h2>
+    <p class="hint">Inputs are validated by Pydantic: wrong types, out-of-range values or unknown fields return a 422 error.</p>
+    <div class="card">
+      <ul class="endpoints">
+        <li><code>POST /predict</code><span>Risk score, risk level and which fields were filled with defaults</span></li>
+        <li><code>GET /model-info</code><span>Model type, test metrics and feature list</span></li>
+        <li><code>GET /health</code><span>Liveness check used by the host</span></li>
+        <li><code>GET /docs</code><span>Swagger UI to try every endpoint</span></li>
+      </ul>
+<pre>curl -X POST {base}/predict \
+  -H "Content-Type: application/json" \
+  -d '{"Age": 34, "MonthlyIncome": 5500, "JobSatisfaction": 3, "YearsAtCompany": 4, "OverTime": "No"}'</pre>
+    </div>
+  </section>
+
+  <footer>
+    <span>Built by Jaydeep Dandiwala</span>
+    <a href="https://github.com/Jaydeep655/mlops-deployed-api" target="_blank" rel="noopener">Source code on GitHub</a>
+    <a href="https://github.com/Jaydeep655" target="_blank" rel="noopener">More projects</a>
+  </footer>
+</main>
+<script>
+const f = document.getElementById('f'), go = document.getElementById('go'), err = document.getElementById('err');
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  err.hidden = true;
+  const d = Object.fromEntries(new FormData(f));
+  const body = { Age: +d.Age, MonthlyIncome: +d.MonthlyIncome, JobSatisfaction: +d.JobSatisfaction,
+                 YearsAtCompany: +d.YearsAtCompany, OverTime: d.OverTime };
+  if (d.MaritalStatus) body.MaritalStatus = d.MaritalStatus;
+  go.disabled = true; go.textContent = 'Predicting...';
+  try {
+    const r = await fetch('/predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) {
+      const msgs = (j.detail || []).map(x => `${x.loc[x.loc.length - 1]}: ${x.msg}`);
+      throw new Error(msgs.join('; ') || 'The request was rejected.');
+    }
+    const p = j.attrition_probability, pct = Math.round(p * 100) + '%';
+    const band = p > 0.5 ? ['High risk', 'high'] : p >= 0.35 ? ['Moderate risk', 'moderate'] : ['Low risk', 'low'];
+    document.getElementById('score').textContent = pct;
+    const b = document.getElementById('band'); b.textContent = band[0]; b.className = 'pill ' + band[1]; b.hidden = false;
+    document.getElementById('meter').style.width = (p * 100).toFixed(1) + '%';
+    document.getElementById('meterbox').setAttribute('aria-label', 'Risk score ' + pct);
+    document.getElementById('json').textContent = JSON.stringify(j, null, 2)
+      .replace(/\[\s*([^\]]*?)\s*\]/, (m, inner) => '[' + inner.split(/,\s*/).join(', ') + ']');
+  } catch (ex) {
+    err.textContent = 'Could not get a prediction: ' + ex.message + '. Check the values and try again.';
+    err.hidden = false;
+  } finally {
+    go.disabled = false; go.textContent = 'Predict attrition risk';
+  }
+});
+</script>
+</body>
+</html>

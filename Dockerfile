@@ -4,7 +4,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py attrition_model.joblib ./
+COPY main.py landing.html attrition_model.joblib ./
 
 EXPOSE 8000
 # Hosts such as Render set PORT; 8000 is the local default

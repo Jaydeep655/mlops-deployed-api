@@ -8,8 +8,8 @@ from typing import Literal, Optional
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 bundle = joblib.load(Path(__file__).parent / "attrition_model.joblib")
@@ -48,9 +48,17 @@ class Prediction(BaseModel):
     defaulted_fields: list[str] = Field(description="Model inputs you did not send, filled with typical values")
 
 
-@app.get("/", include_in_schema=False)
-def root():
-    return RedirectResponse("/docs")
+LANDING = (Path(__file__).parent / "landing.html").read_text(encoding="utf-8")
+for name, value in {"{accuracy}": f"{bundle['metrics']['accuracy']:.1%}",
+                    "{roc_auc}": f"{bundle['metrics']['roc_auc']:.3f}",
+                    "{recall}": f"{bundle['metrics']['attrition_recall']:.1%}"}.items():
+    LANDING = LANDING.replace(name, value)
+
+
+@app.get("/", include_in_schema=False, response_class=HTMLResponse)
+def root(request: Request):
+    """A small page with a live prediction form; the API itself is documented at /docs."""
+    return LANDING.replace("{base}", str(request.base_url).rstrip("/"))
 
 
 @app.get("/health")
